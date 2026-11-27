@@ -1,0 +1,24 @@
+#!/bin/bash
+set -u
+umask 077
+
+cookie_dir="$HOME/.cache/diaglab"
+terminal_id=$(tty </dev/tty) || exit 1
+terminal_id=${terminal_id//\//_}
+session_id=$(ps -o sid= -p "$$") || exit 1
+session_id=${session_id//[[:space:]]/}
+boot_id=$(cat /proc/sys/kernel/random/boot_id) || exit 1
+cookie_file="$cookie_dir/web-${boot_id}-${session_id}-${terminal_id}.cookies"
+
+if [ "$#" -ne 0 ]; then
+    printf 'Usage: web_logout\n' >&2
+    exit 2
+fi
+if [ ! -f "$cookie_file" ]; then
+    printf 'Run web_login first in this terminal.\n' >&2
+    exit 1
+fi
+
+curl -i --max-time 10 -X POST \
+    -b "$cookie_file" \
+    'http://127.0.0.1/logout'

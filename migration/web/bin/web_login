@@ -1,0 +1,48 @@
+#!/bin/bash
+set -u
+umask 077
+
+cookie_dir="$HOME/.cache/diaglab"
+terminal_id=$(tty </dev/tty) || exit 1
+terminal_id=${terminal_id//\//_}
+session_id=$(ps -o sid= -p "$$") || exit 1
+session_id=${session_id//[[:space:]]/}
+boot_id=$(cat /proc/sys/kernel/random/boot_id) || exit 1
+cookie_file="$cookie_dir/web-${boot_id}-${session_id}-${terminal_id}.cookies"
+
+if [ "${1:-}" = '--cookie-file' ]; then
+    printf '%s\n' "$cookie_file"
+    exit 0
+fi
+if [ "$#" -ne 0 ]; then
+    printf 'Usage: web_login [--cookie-file]\n' >&2
+    exit 2
+fi
+
+login_user=''
+login_password=''
+trap 'unset login_password' EXIT
+
+IFS= read -r -p 'Account: ' login_user </dev/tty || exit 1
+if [ -z "$login_user" ]; then
+    printf 'Account is empty. Run web_login again.\n' >&2
+    exit 1
+fi
+IFS= read -r -s -p 'Password: ' login_password </dev/tty || exit 1
+printf '\n' >&2
+if [ -z "$login_password" ]; then
+    printf 'Password is empty. Run web_login again.\n' >&2
+    exit 1
+fi
+
+mkdir -p -- "$cookie_dir" || exit 1
+chmod 700 -- "$cookie_dir" || exit 1
+touch -- "$cookie_file" || exit 1
+chmod 600 -- "$cookie_file" || exit 1
+
+printf '%s' "$login_password" | curl -i --max-time 10 \
+    -b "$cookie_file" \
+    -c "$cookie_file" \
+    --data-urlencode "username=$login_user" \
+    --data-urlencode 'password@-' \
+    'http://127.0.0.1/login'
