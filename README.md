@@ -4,6 +4,21 @@
 
 ![기존 WEB·WAS·DB 구성](migration/architecture/web-was-db-flow.png)
 
+## 저장소 경로와 기존 EC2 경로
+
+`migration/`은 자료를 모아 둔 GitHub 폴더다. [경로표](migration/01-paths.csv)의 두 번째 열은 기존 서버 경로 또는 리소스, 세 번째 열의 파일명은 **이관 ZIP 내부 기준**이다. 예를 들어 표의 `web/responses/8081/upload.html`은 GitHub에서 `migration/web/responses/8081/upload.html`로 열린다.
+
+| 대상 | GitHub에서 볼 자료 | EC2 경로 또는 확인 범위 |
+| --- | --- | --- |
+| WEB 8081 업로드 화면 | [HTTP 응답으로 저장한 HTML](migration/web/responses/8081/upload.html) | 기존 WEB 파일은 사용자 기록상 `/var/www/html/upload.html` |
+| WAS 8081 업로드 소스 | [소스 교체 기록과 식별값](migration/03-coverage.md) | 사용자가 WAS에서 수정한 파일은 `/opt/diaglab/src/lab/UploadServlet.java`. PC의 `V_UploadServlet.java`를 이 앱에 반영했다고 보고했다. |
+| WAS 8081 배포 클래스 | [경로표](migration/01-paths.csv) | 프로젝트 기록에 나온 경로는 `/usr/share/tomcat/webapps/app/WEB-INF/classes/lab/UploadServlet.class`. `/var/lib/tomcat/webapps/` 표기도 있다. 두 경로의 링크 관계와 교체 후 로드된 클래스는 미확인이다. |
+| WEB 8082 업로드 화면 | [HTTP 응답으로 저장한 HTML](migration/web/responses/8082/upload.html) | 확인된 요청 URL 경로는 `/a01-upload/upload.html`. 실제 HTML 파일의 절대경로는 미확인이다. |
+| WAS 8082 업로드·내부 조회 | [UploadServlet.java 및 InternalProjectServlet.java](migration/was/a01-upload/src/lab/) | Tomcat 컨텍스트는 `/a01-upload`. 이 두 Java 소스의 기존 서버 절대경로는 미확인이다. |
+| WAS 공통 코드 | [DB·로그인·비밀번호·문서 목록 소스](migration/was/shared/src/lab/) | 경로표에 `/opt/diaglab/src/lab/`로 기록됐다. `shared`는 저장소에서 공통 사본을 모은 이름이다. |
+
+8081과 8082에 같은 이름의 `UploadServlet.java`가 등장한다. 이관 ZIP에 들어 있는 구현은 8082 보안 버전이다. 8081의 기존 상태를 확인할 때는 소스 교체 기록을 참조한다.
+
 ## 포트별 코드
 
 | WEB 진입 | WAS 처리 | 파일과 확인 근거 |
