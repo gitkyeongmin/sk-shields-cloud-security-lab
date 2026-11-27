@@ -1,0 +1,13 @@
+migration-live/
+live/
+.env
+.env.*
+!.env.example
+diaglab-db.properties
+*.pem
+*.key
+*.p12
+*.jks
+*.war
+*.class
+__pycache__/
