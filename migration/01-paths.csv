@@ -1,36 +1,31 @@
-﻿계층,기존 서버 경로 또는 리소스,ZIP 내부 파일 또는 조치,상태·근거,소유권·권한 또는 이관 주의
-Web,/var/www/html/upload.html,web/responses/8081/upload.html,HTTP 응답 바이트 확보. 정적 파일 경로는 사용자 기록,Apache가 읽을 수 있어야 함. 서버 모드 미확인
-Web,8082 URL /a01-upload/upload.html (디스크 원본 경로 미확인),web/responses/8082/upload.html,HTTP 응답 바이트 확보,DocumentRoot/Alias/WAS 전달 여부를 활성 vhost에서 식별
-Web,/var/www/html/documents.html,web/project/documents.html,목록 화면 동작 검증. 파일은 미리보기 버튼 포함 프로젝트 사본,원 서버의 목록 원문과 해시 대조
-Web,8082 URL /a01-upload/documents.html,live/에 응답이 있으면 해당 파일 사용,8082 업로드 화면에서 이 링크를 확인,"실제 배치 위치, 조회·미리보기 경로 확인"
-Web,/etc/httpd/conf/httpd.conf ; /etc/httpd/conf.modules.d/ ; /etc/httpd/conf.d/,tools/collect-host.py 의 vhosts·proxy_modules·files,RHEL Apache 2.4 계열; httpd 2.4.62 헤더 관찰 이력,"활성 Include·Listen·모듈, 실제 권한·SELinux 컨텍스트 대조"
-Web,/etc/httpd/conf.d/reverse-proxy.conf,live/host-web.json 라우팅 발췌 또는 호스트 원본 필요,80 가상 호스트와 프록시 확인 기록,"Web→WAS 주소, 정확한 공개 URL, ProxyPassReverse 및 세션 쿠키 경로"
-Web,/etc/httpd/conf.d/xml-secure-8081.conf,live/host-web.json 라우팅 발췌 또는 호스트 원본 필요,8081→WAS 8080/app 경로 기록,파일명에 secure가 있어도 최신 WAS는 V 반영 보고
-Web,/etc/httpd/conf.d/a01-demo-8082.conf,live/host-web.json 라우팅 발췌 또는 호스트 원본 필요,8082 시연 가상 호스트 기록,/a01-upload 및 /a01-demo 공개 경로 확인. 내부 조회 URL 외부 노출 차단
-Web,/usr/local/bin/web_login ; /usr/local/bin/web_logout,web/bin/web_login ; web/bin/web_logout,Web 터미널 사용 확인·프로젝트 사본,설치 안내 0755. /usr/bin 경유 링크 사용 여부는 readlink·stat
-Web,$HOME/.cache/diaglab/ (Web CLI 사용자의 홈),새 로그인 시 CLI가 생성,프로젝트 코드,"디렉터리 0700, 쿠키 파일 0600. 부팅·세션·TTY 전용 값 재발급"
-Web,httpd.service 및 실제 systemd drop-in,tools/collect-host.py service,서비스 활성 및 vhost 사용 기록,FragmentPath·DropInPaths·실제 재시작 정책·로그 경로 확인
-Web,SELinux 정책·포트 ; OS 방화벽 ; httpd 로그,live/host-web.json 및 현장 점검,Enforcing 과 httpd_can_network_relay 확인 이력,"httpd_can_network_connect/relay, 8081·8082의 포트 레이블, firewalld zone·활성 규칙은 현재 값 확인"
-WAS,/opt/diaglab/src/lab/UploadServlet.java,8081 기존 구성 식별만. 보안 대체 원문 was/a01-upload/src/lab/UploadServlet.java,기존 WAS 소스 경로는 사용자 정정; V 반영 보고,현재 8081 클래스 교체 여부·실행 결과는 별도 확인
-WAS,8082 /a01-upload 의 UploadServlet.java 및 InternalProjectServlet.java,was/a01-upload/src/lab/,공유한 보안 소스 원문. 8082 업로드는 8082port PC 사본과 이전 대조,서버에 쓰인 원본 소스 스테이징 경로 미확인. 이 폴더는 ZIP 내 논리 경로
-WAS,"/opt/diaglab/src/lab/{Db,LoginServlet,PasswordHasher,DocumentsServlet}.java",was/shared/src/lab/,프로젝트 보관본 및 기존 배치 기록,두 WAR에서 개별 추출한 원본은 아님
-WAS,/opt/diaglab/src/lab/PreviewServlet.java,was/optional/preview/PreviewServlet.java,"로컬 시험 완료, EC2 배포 미확인",DB documents.status 갱신 권한 확인. 미리보기 상태 전환 실측 별도
-WAS,"/opt/diaglab/src/lab/{PasswordMigration,PasswordHashCli}.java",was/admin/,전환·관리 CLI 보관 소스,일반 WAS 요청 처리 클래스와 분리. 기존 사용자의 해시 재변환 불필요
-WAS,/opt/diaglab/build/ ; /opt/diaglab/lib/,was/BUILD.md 및 실제 서버 버전 목록,기존 컴파일·의존성 준비 경로,빌드 산출물과 배포 클래스 구분. JDBC JAR 실제 버전·해시 확인
-WAS,/usr/share/java/tomcat-servlet-api.jar,호스트 RPM 의존성,Servlet 4 API 경로 확인,Tomcat 9/JDK 17. 컴파일 경로에 사용
-WAS,/var/lib/tomcat/webapps/app/WEB-INF/classes/lab/ ; /usr/share/tomcat/webapps/app/WEB-INF/classes/lab/,live/host-was.json의 war_entries·directory_classes,두 경로가 기록에 등장,readlink -f 로 물리 경로 확인. 중첩 class 포함. 과거 클래스 파일 설치 안내 0644
-WAS,/var/lib/tomcat/webapps/app/WEB-INF/lib/ ; 각 앱의 WEB-INF/lib 또는 Tomcat 공용 lib,Connector/J 원본 확보 필요,프로젝트 JDBC/TLS 접속 보고,경로 및 버전·SHA-256 대조. 중복 버전 주의
-WAS,"Tomcat appBase의 a01-upload.war ; a01-upload/WEB-INF/{classes,lib} ; WEB-INF/web.xml",was/a01-upload + was/shared 및 원본 목록,별도 WAR 배포 기록; 클래스/설정 전체 원본 미수집,Context docBase·실제 전개 경로·세션 쿠키 설정 확인
-WAS,/usr/share/tomcat/webapps/a01-demo.war,WAR 해시 및 목록 수집 대상,독립된 가상 데이터 시연 앱 배포 기록,업무 DB·파일 저장과 별도. WAR 원문 미확보
-WAS,/usr/share/tomcat/conf/Catalina/localhost/a01-demo.xml,원본 필요. live/host-was.json에서 경로·지문,기존 Web IP 및 WAS 루프백 허용 기록,신규 Web IP를 반영하고 루프백 제한 확인
-WAS,/etc/tomcat/ ; /usr/share/tomcat/conf/ ; /etc/tomcat/server.xml,호스트 원본 설정 확인,패키지의 CATALINA_BASE/HOME과 링크 확인 필요,8080 리스너·서비스 사용자·context/WAR·로그 위치 확인
-WAS,/etc/tomcat/diaglab-db.properties,examples/diaglab-db.properties.example,Db.java에서 고정 경로 확인,"실제 소유권·모드는 stat. 권장 예 root:tomcat 0640, tomcat 읽기 가능. 실제 암호는 보호된 경로로 주입"
-WAS,/var/lib/tomcat/diaglab/uploads/,기존 서버의 문서 원본을 별도 보호 이관,문서 원본 1건 tomcat:tomcat 0600 확인 이력,디렉터리 설치 안내 tomcat:tomcat 0750. DB file_path와 원본·레이블 대조
-WAS,/var/lib/tomcat/diaglab/tmp/,빈 multipart 임시 디렉터리 재준비,소스 @MultipartConfig 경로·설치 가이드,tomcat:tomcat 0750은 안내값. 미완료 업로드는 전환 전 종료
-WAS,/var/lib/tomcat/webapps/healthcheck/index.jsp,기존 점검 JSP 경로 기록,과거 Apache 경유 200. 현재 파일·프록시 존속 미확인,업무 기능과 별개
-WAS,/opt/diaglab/backup/ 및 xml-parser.0hLODw/,원래 버전 복구 근거 위치,이전 소스·배포 클래스 백업 기록,기존 V 버전 재배포 묶음과 평문 자격증명 복구본은 제공 범위 밖
-WAS,tomcat.service ; 시스템 서비스 설정 ; Tomcat 로그,tools/collect-host.py service,서비스 실행·Java CLI 확인 기록,UID/GID와 systemd FragmentPath·DropInPaths·JAVA_HOME 현재값 확인
-공통,RHEL 시스템 관리 경로 / SELinux labels / SSM Agent,tools/collect-host.py 및 tools/collect-migration-state.ps1,호스트별 현재값 수집 대상,SELinux Enforcing 유지. 디렉터리·포트 레이블과 OS 방화벽의 실제 적용값 확인
-AWS,Web·WAS ENI / SG / 서브넷 / AZ / route table / NACL / IAM 프로파일,live/ 아래 이름별 JSON (수집된 경우),기존 IP만 프로젝트 기록으로 확인,신규 리소스 ID와 SSM target은 별도 매핑. SG 송·수신과 VPC 도달성 확인
-DB 연결,10.0.41.83:3306 / agency_db / WasToDb@10.0.31.203,was/database-audit.sql 및 examples/diaglab-db.properties.example,MySQL 8.4와 기존 계정 Host·TLS 기록,신규 WAS IP/Host와 DB SG 반영. 기존 사용자·사업 식별자와 제출 이력 보존
-DB 데이터,agency_db.users / projects / documents,보호된 DB 내보내기·스냅샷 별도,업무 계정·사업 배정·문서 메타데이터,본 ZIP은 DB 덤프가 아님. 파일시스템과 같은 쓰기 시점으로 복원
+﻿계층,경로,파일
+WEB · 80,/etc/httpd/conf.d/,reverse-proxy.conf
+WEB · 8081,/var/www/html/,upload.html
+WEB · 8081,/var/www/html/,documents.html
+WEB · 8081,/etc/httpd/conf.d/,xml-secure-8081.conf
+WEB · 8082,미확인,upload.html
+WEB · 8082,미확인,documents.html
+WEB · 8082,/etc/httpd/conf.d/,a01-demo-8082.conf
+WEB · 공통,/etc/httpd/conf/,httpd.conf
+WEB · 공통,/usr/local/bin/,web_login
+WEB · 공통,/usr/local/bin/,web_logout
+WEB · 서비스,미확인,httpd.service
+WAS · 8081,/opt/diaglab/src/lab/,UploadServlet.java
+WAS · 8081,/usr/share/tomcat/webapps/app/WEB-INF/classes/lab/,UploadServlet.class
+WAS · 8082,미확인,UploadServlet.java
+WAS · 8082,미확인,InternalProjectServlet.java
+WAS · 8082,미확인,a01-upload.war
+WAS · 8082 (a01-demo),/usr/share/tomcat/webapps/,a01-demo.war
+WAS · 8082 (a01-demo),/usr/share/tomcat/conf/Catalina/localhost/,a01-demo.xml
+WAS · 공통,/opt/diaglab/src/lab/,Db.java
+WAS · 공통,/opt/diaglab/src/lab/,LoginServlet.java
+WAS · 공통,/opt/diaglab/src/lab/,PasswordHasher.java
+WAS · 공통,/opt/diaglab/src/lab/,DocumentsServlet.java
+WAS · 미리보기 (배포 미확인),/opt/diaglab/src/lab/,PreviewServlet.java
+WAS · 관리,/opt/diaglab/src/lab/,PasswordMigration.java
+WAS · 관리,/opt/diaglab/src/lab/,PasswordHashCli.java
+WAS · 공통,/usr/share/java/,tomcat-servlet-api.jar
+WAS · 공통,/etc/tomcat/,server.xml
+WAS · 공통,/etc/tomcat/,diaglab-db.properties
+WAS · 점검,/var/lib/tomcat/webapps/healthcheck/,index.jsp
+WAS · 서비스,미확인,tomcat.service

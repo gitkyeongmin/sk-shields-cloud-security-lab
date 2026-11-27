@@ -6,9 +6,9 @@
 
 | 파일·폴더 | 용도 |
 | --- | --- |
-| 01-paths.csv | Web/WAS별 기존 서버 경로, ZIP 내부 위치, 소유권·모드 근거, 이전 시 확인할 사항 |
+| [01-paths.csv](01-paths.csv) | 계층·기존 서버 디렉터리·파일명. 파일당 한 줄 |
 | 02-migration.md | 새 주소 대응, 데이터 정합성, 전환·검증·원복 순서 |
-| 03-coverage.md | 이번 ZIP에서 확인한 범위와 원본 확보가 필요한 항목 |
+| [03-coverage.md](03-coverage.md) | 보관 사본, 경로 근거, 소유권·권한, 미확인 사유와 디렉터리·AWS·DB 이관 사항 |
 | web/responses | 포트포워딩으로 저장한 실제 업로드 HTML. 파일명은 포트를 구분하기 위해 붙였다. |
 | web/project, web/bin | 프로젝트에 보관한 문서 목록 UI와 Web 전용 CLI |
 | was/a01-upload, was/shared | 8082 보안 업로드·내부 조회 원문과 공통 기능 사본 |
