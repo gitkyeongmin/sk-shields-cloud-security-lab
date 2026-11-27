@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XML 문서 업로드</title>
+
+<style>
+  :root {
+    --fg: #1f2328;
+    --muted: #59636e;
+    --bg: #ffffff;
+    --panel: #f6f8fa;
+    --border: #d1d9e0;
+    --accent: #0969da;
+    --ok: #1a7f37;
+    --err: #cf222e;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    font-family: -apple-system, "Segoe UI", "Noto Sans KR", sans-serif;
+    color: var(--fg);
+    background: var(--bg);
+  }
+
+  main {
+    max-width: 560px;
+    margin: 40px auto;
+    padding: 0 16px;
+  }
+
+  h1 {
+    font-size: 22px;
+    margin: 0 0 24px;
+  }
+
+  section {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 16px;
+    background: var(--panel);
+  }
+
+  h2 {
+    font-size: 16px;
+    margin: 0 0 12px;
+  }
+
+  label {
+    display: block;
+    font-size: 14px;
+    margin: 10px 0 4px;
+  }
+
+  input[type=text],
+  input[type=password],
+  input[type=file],
+  input[type=number] {
+    width: 100%;
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: #fff;
+    font-size: 14px;
+  }
+
+  button {
+    margin-top: 14px;
+    padding: 8px 16px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  button.secondary {
+    background: #fff;
+    color: var(--fg);
+    border: 1px solid var(--border);
+  }
+
+  button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+  }
+
+  .hint {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .status {
+    margin-top: 12px;
+    font-size: 14px;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
+  .status.ok {
+    color: var(--ok);
+  }
+
+  .status.err {
+    color: var(--err);
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+</style>
+</head>
+
+<body>
+<main>
+  <h1>XML 문서 업로드</h1>
+
+  <!-- 로그인 -->
+  <section id="login-section" hidden>
+    <h2>로그인</h2>
+
+    <form id="login-form" autocomplete="on">
+      <label for="username">아이디</label>
+      <input
+        id="username"
+        name="username"
+        type="text"
+        required
+        autocomplete="username"
+      >
+
+      <label for="password">비밀번호</label>
+      <input
+        id="password"
+        name="password"
+        type="password"
+        required
+        autocomplete="current-password"
+      >
+
+      <button type="submit">로그인</button>
+    </form>
+
+    <div id="login-status" class="status" role="status"></div>
+  </section>
+
+  <!-- XML 업로드 -->
+  <section id="upload-section" hidden>
+    <h2>문서 업로드</h2>
+
+    <div id="whoami" class="hint"></div>
+
+    <form id="upload-form">
+      <label for="project_id">사업 번호</label>
+      <input
+        id="project_id"
+        name="project_id"
+        type="number"
+        min="1"
+        max="2147483647"
+        step="1"
+        required
+      >
+      <div class="hint">제출 대상 사업의 번호를 입력하세요.</div>
+
+      <label for="file">XML 파일</label>
+      <input
+        id="file"
+        name="file"
+        type="file"
+        accept=".xml,application/xml,text/xml"
+        required
+      >
+      <div class="hint">.xml 파일 · 최대 1 MiB</div>
+
+      <button type="submit" id="upload-btn">업로드</button>
+      <button type="button" id="logout-btn" class="secondary">
+        로그아웃
+      </button>
+    </form>
+
+    <div id="upload-status" class="status" role="status"></div>
+    <p><a href="/a01-upload/documents.html">내 제출 문서 목록</a></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+
+  async function readResult(res) {
+    const type = res.headers.get('Content-Type') || '';
+
+    if (type.startsWith('text/plain')) {
+      return (await res.text()).trim();
+    }
+
+    const fallback = {
+      401: 'LOGIN_REQUIRED',
+      403: '접근이 거부되었습니다 (403)',
+      404: '업로드 API를 찾을 수 없습니다 (404)',
+      405: '허용되지 않은 메서드입니다 (405)',
+      413: '파일이 너무 큽니다 (413)',
+      502: 'WAS에 연결할 수 없습니다 (502)',
+      503: '서비스를 사용할 수 없습니다 (503)'
+    };
+
+    return fallback[res.status] || `요청 실패 (HTTP ${res.status})`;
+  }
+
+  function show(el, text, ok) {
+    el.textContent = text;
+    el.className = 'status ' + (ok ? 'ok' : 'err');
+  }
+
+  function showView(loggedIn, info) {
+    $('login-section').hidden = loggedIn;
+    $('upload-section').hidden = !loggedIn;
+    $('whoami').textContent = loggedIn && info ? info : '';
+  }
+
+  // 기존 로그인 세션 확인
+  async function checkSession() {
+    try {
+      const res = await fetch('/a01-upload/login', {
+        credentials: 'same-origin',
+        cache: 'no-store'
+      });
+
+      showView(res.ok, res.ok ? await readResult(res) : '');
+    } catch (e) {
+      showView(false);
+      show($('login-status'), '서버에 연결할 수 없습니다', false);
+    }
+  }
+
+  // 로그인
+  $('login-form').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+
+    const body = new URLSearchParams({
+      username: $('username').value,
+      password: $('password').value
+    });
+
+    try {
+      const res = await fetch('/a01-upload/login', {
+        method: 'POST',
+        body,
+        credentials: 'same-origin'
+      });
+
+      const msg = await readResult(res);
+      $('password').value = '';
+
+      if (res.ok) {
+        $('login-status').textContent = '';
+        await checkSession();
+      } else {
+        show($('login-status'), msg, false);
+      }
+    } catch (e) {
+      show($('login-status'), '서버에 연결할 수 없습니다', false);
+    }
+  });
+
+  // XML 업로드
+  $('upload-form').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+
+    const file = $('file').files[0];
+
+    if (!file) {
+      return;
+    }
+
+    if (!/\.xml$/i.test(file.name)) {
+      show($('upload-status'), '.xml 파일만 업로드할 수 있습니다', false);
+      return;
+    }
+
+    if (file.size === 0 || file.size > 1048576) {
+      show(
+        $('upload-status'),
+        '파일 크기는 1바이트 이상, 1 MiB 이하여야 합니다',
+        false
+      );
+      return;
+    }
+
+    const projectId = $('project_id').value;
+
+    if (
+      !/^[1-9][0-9]{0,9}$/.test(projectId) ||
+      Number(projectId) > 2147483647
+    ) {
+      show($('upload-status'), '유효한 사업 번호를 입력하세요', false);
+      return;
+    }
+
+    const fd = new FormData();
+    fd.append('project_id', projectId);
+    fd.append('file', file, file.name);
+
+    $('upload-btn').disabled = true;
+    show($('upload-status'), '업로드 중...', true);
+
+    try {
+      const res = await fetch('/a01-upload/upload', {
+        method: 'POST',
+        body: fd,
+        credentials: 'same-origin'
+      });
+
+      const msg = await readResult(res);
+
+      if (res.status === 401) {
+        showView(false);
+        show(
+          $('login-status'),
+          '세션이 만료되었습니다. 다시 로그인하세요',
+          false
+        );
+        return;
+      }
+
+      show(
+        $('upload-status'),
+        res.ok ? (msg || '업로드 완료') : msg,
+        res.ok
+      );
+
+      if (res.ok) {
+        $('upload-form').reset();
+      }
+    } catch (e) {
+      show($('upload-status'), '서버에 연결할 수 없습니다', false);
+    } finally {
+      $('upload-btn').disabled = false;
+    }
+  });
+
+  // 로그아웃
+  $('logout-btn').addEventListener('click', async () => {
+    try {
+      await fetch('/a01-upload/logout', {
+        method: 'POST',
+        credentials: 'same-origin'
+      });
+    } catch (e) {}
+
+    $('upload-status').textContent = '';
+    showView(false);
+  });
+
+  checkSession();
+})();
+</script>
+</body>
+</html>
