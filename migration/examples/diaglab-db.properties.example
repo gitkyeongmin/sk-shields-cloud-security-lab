@@ -1,0 +1,6 @@
+# /etc/tomcat/diaglab-db.properties · 기존 Db.java 형식의 신규 환경용 견본
+# DB DNS, 계정, 암호는 배치 시 비밀 저장소 또는 보호된 파일에서 채운다.
+url=jdbc:mysql://DB_PRIVATE_DNS:3306/agency_db?sslMode=REQUIRED
+user=WasToDb
+password=
+
