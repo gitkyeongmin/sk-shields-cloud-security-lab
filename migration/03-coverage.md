@@ -18,20 +18,22 @@
 
 [서버 파일 목록](01-paths.csv)은 파일마다 한 줄로 정리했다. 경로는 기존 서버의 디렉터리이고, ‘미확인’은 서버 절대경로를 확인할 자료가 없다는 뜻이다. 아래에는 디렉터리·서비스·네트워크·DB를 포함한 기존 35개 항목의 근거를 보존했다. 보관 파일 경로는 이 문서가 있는 폴더 기준이다.
 
+2026-11-27 사용자가 제공한 WEB·WAS의 `ls` 출력으로 8082 HTML 두 개와 Java 소스 두 개의 디렉터리를 확인했다. 경로표에서 남은 미확인 항목은 `httpd.service`, `tomcat.service`, `a01-upload.war` 세 개다. 이 출력은 파일명과 위치를 보여준다. 사본의 바이트 일치 여부와 서비스가 실제 사용하는 파일은 별도 확인 대상이다.
+
 ### WEB
 
 #### 8081 업로드 화면
 
 - 기존 기록 · /var/www/html/upload.html
-- 근거 · HTTP 응답 바이트 확보. 정적 파일 경로는 사용자 기록.
+- 근거 · HTTP 응답 바이트 확보. 사용자가 제공한 WEB 디렉터리 목록에서 파일명과 위치를 확인.
 - 보관 자료·조치 · web/responses/8081/upload.html
 - 이관 확인 · Apache가 읽을 수 있어야 함. 서버 모드 미확인.
 - 파일 열기 · [upload.html](web/responses/8081/upload.html)
 
 #### 8082 업로드 화면
 
-- 기존 기록 · 8082 URL /a01-upload/upload.html (디스크 원본 경로 미확인)
-- 근거 · HTTP 응답 바이트 확보.
+- 기존 기록 · /var/www/html/a01-upload/upload.html (요청 URL /a01-upload/upload.html)
+- 근거 · 포워딩으로 HTTP 응답을 저장했고, WEB 디렉터리 목록에서 파일명과 위치를 확인.
 - 보관 자료·조치 · web/responses/8082/upload.html
 - 이관 확인 · DocumentRoot/Alias/WAS 전달 여부를 활성 vhost에서 식별.
 - 파일 열기 · [upload.html](web/responses/8082/upload.html)
@@ -39,17 +41,17 @@
 #### 8081 문서 목록
 
 - 기존 기록 · /var/www/html/documents.html
-- 근거 · 목록 화면 동작 검증. 파일은 미리보기 버튼 포함 프로젝트 사본.
+- 근거 · WEB 디렉터리 목록에서 파일명과 위치를 확인. 목록 화면 동작 검증. 보관 파일은 미리보기 버튼 포함 프로젝트 사본.
 - 보관 자료·조치 · web/project/documents.html
 - 이관 확인 · 원 서버의 목록 원문과 해시 대조.
 - 파일 열기 · [documents.html](web/project/documents.html)
 
 #### 8082 문서 목록
 
-- 기존 기록 · 8082 URL /a01-upload/documents.html
-- 근거 · 8082 업로드 화면에서 이 링크를 확인.
+- 기존 기록 · /var/www/html/a01-upload/documents.html (요청 URL /a01-upload/documents.html)
+- 근거 · WEB 디렉터리 목록에서 파일명과 위치를 확인. 8082 업로드 화면에 이 URL 링크가 있음.
 - 보관 자료·조치 · live/에 응답이 있으면 해당 파일 사용
-- 이관 확인 · 실제 배치 위치, 조회·미리보기 경로 확인.
+- 이관 확인 · 서버 파일과 보관 사본의 내용, 조회·미리보기 요청 경로 확인.
 
 #### Apache 공통 설정
 
@@ -113,16 +115,16 @@
 #### 8081 업로드 소스
 
 - 기존 기록 · /opt/diaglab/src/lab/UploadServlet.java
-- 근거 · 기존 WAS 소스 경로는 사용자 정정; V 반영 보고.
+- 근거 · WAS 디렉터리 목록에서 파일명과 위치를 확인. 사용자가 V 소스 반영을 보고.
 - 보관 자료·조치 · 8081 기존 구성 식별만. 보안 대체 원문 was/a01-upload/src/lab/UploadServlet.java
 - 이관 확인 · 현재 8081 클래스 교체 여부·실행 결과는 별도 확인.
 
 #### 8082 업로드·내부 조회 소스
 
-- 기존 기록 · 8082 /a01-upload 의 UploadServlet.java 및 InternalProjectServlet.java
-- 근거 · 공유한 보안 소스 원문. 8082 업로드는 8082port PC 사본과 이전 대조.
+- 기존 기록 · /opt/diaglab/a01-upload-src/UploadServlet.java, /opt/diaglab/a01-upload-src/InternalProjectServlet.java
+- 근거 · WAS 디렉터리 목록에서 두 Java 소스를 확인. 8082 업로드 보관본은 8082port PC 사본과 이전 대조.
 - 보관 자료·조치 · was/a01-upload/src/lab/
-- 이관 확인 · 서버에 쓰인 원본 소스 스테이징 경로 미확인. 이 폴더는 ZIP 내 논리 경로.
+- 이관 확인 · 이관 시 위 서버 디렉터리를 사용하고 보관 사본과 서버 파일의 해시를 대조.
 - 파일 열기 · [UploadServlet.java](was/a01-upload/src/lab/UploadServlet.java) · [InternalProjectServlet.java](was/a01-upload/src/lab/InternalProjectServlet.java)
 
 #### 공통 Java 소스
@@ -136,7 +138,7 @@
 #### 미리보기 소스
 
 - 기존 기록 · /opt/diaglab/src/lab/PreviewServlet.java
-- 근거 · 로컬 시험 완료, EC2 배포 미확인.
+- 근거 · 로컬 시험 완료. 이번 WAS의 /opt/diaglab/src/lab/ 목록에 PreviewServlet.java가 보이지 않았고, EC2 배포 여부는 미확인.
 - 보관 자료·조치 · was/optional/preview/PreviewServlet.java
 - 이관 확인 · DB documents.status 갱신 권한 확인. 미리보기 상태 전환 실측 별도.
 - 파일 열기 · [PreviewServlet.java](was/optional/preview/PreviewServlet.java)
@@ -144,7 +146,7 @@
 #### 비밀번호 관리 도구
 
 - 기존 기록 · /opt/diaglab/src/lab/{PasswordMigration,PasswordHashCli}.java
-- 근거 · 전환·관리 CLI 보관 소스.
+- 근거 · 전환·관리 CLI 보관 소스. WAS의 /opt/diaglab/src/lab/ 목록에는 PasswordMigration.java가 보였으며 PasswordHashCli.java는 보이지 않았다.
 - 보관 자료·조치 · was/admin/
 - 이관 확인 · 일반 WAS 요청 처리 클래스와 분리. 기존 사용자의 해시 재변환 불필요.
 - 파일 열기 · [PasswordMigration.java](was/admin/PasswordMigration.java) · [PasswordHashCli.java](was/admin/PasswordHashCli.java)

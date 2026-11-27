@@ -3,8 +3,8 @@ WEB · 80,/etc/httpd/conf.d/,reverse-proxy.conf
 WEB · 8081,/var/www/html/,upload.html
 WEB · 8081,/var/www/html/,documents.html
 WEB · 8081,/etc/httpd/conf.d/,xml-secure-8081.conf
-WEB · 8082,미확인,upload.html
-WEB · 8082,미확인,documents.html
+WEB · 8082,/var/www/html/a01-upload/,upload.html
+WEB · 8082,/var/www/html/a01-upload/,documents.html
 WEB · 8082,/etc/httpd/conf.d/,a01-demo-8082.conf
 WEB · 공통,/etc/httpd/conf/,httpd.conf
 WEB · 공통,/usr/local/bin/,web_login
@@ -12,8 +12,8 @@ WEB · 공통,/usr/local/bin/,web_logout
 WEB · 서비스,미확인,httpd.service
 WAS · 8081,/opt/diaglab/src/lab/,UploadServlet.java
 WAS · 8081,/usr/share/tomcat/webapps/app/WEB-INF/classes/lab/,UploadServlet.class
-WAS · 8082,미확인,UploadServlet.java
-WAS · 8082,미확인,InternalProjectServlet.java
+WAS · 8082,/opt/diaglab/a01-upload-src/,UploadServlet.java
+WAS · 8082,/opt/diaglab/a01-upload-src/,InternalProjectServlet.java
 WAS · 8082,미확인,a01-upload.war
 WAS · 8082 (a01-demo),/usr/share/tomcat/webapps/,a01-demo.war
 WAS · 8082 (a01-demo),/usr/share/tomcat/conf/Catalina/localhost/,a01-demo.xml
