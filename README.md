@@ -6,7 +6,7 @@
 
 ## 저장소 경로와 기존 EC2 경로
 
-`migration/`은 자료를 모아 둔 GitHub 폴더다. [경로표](migration/01-paths.csv)의 두 번째 열은 기존 서버 경로 또는 리소스, 세 번째 열의 파일명은 **이관 ZIP 내부 기준**이다. 예를 들어 표의 `web/responses/8081/upload.html`은 GitHub에서 `migration/web/responses/8081/upload.html`로 열린다.
+[서버 파일 목록](migration/01-paths.csv)은 **계층 | 경로 | 파일** 세 열로 구성한다. 경로에는 기존 EC2의 디렉터리, 파일에는 서버 파일명을 적었다. GitHub에서 볼 사본과 권한·확인 근거는 [경로별 근거와 이관 메모](migration/03-coverage.md#경로별-근거와-이관-메모)에 있다.
 
 | 대상 | GitHub에서 볼 자료 | EC2 경로 또는 확인 범위 |
 | --- | --- | --- |
@@ -32,7 +32,7 @@
 
 ## 서브넷 이관
 
-1. [서버 경로표](migration/01-paths.csv)에서 35개 항목의 기존 경로, 보유 원본, 권한 근거를 확인한다.
+1. [서버 파일 목록](migration/01-paths.csv)에서 계층·포트로 파일의 기존 디렉터리를 찾는다. 소유권이나 원본을 확인할 때는 [근거 문서](migration/03-coverage.md)를 참조한다.
 2. [수집 도구 사용법](migration/tools/README.md)에 따라 기존 WEB과 WAS의 Apache·Tomcat·네트워크 정보를 수집하고 [미확보 원본](migration/03-coverage.md)과 대조한다.
 3. [이관 절차](migration/02-migration.md)에 따라 대상 서브넷과 주소, Apache의 WAS 연결, JDBC 설정, 문서 파일·DB 이력의 일치 여부를 확인한다.
 4. 검증 후 트래픽을 전환한다. 8082의 기존 WAR를 확보하지 못해 재빌드할 경우 [빌드 문서](migration/was/BUILD.md)를 따른다.
