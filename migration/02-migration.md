@@ -12,14 +12,9 @@
 
 원래 진단 → Web 80, Web SG → WAS SG TCP 8080, WAS SG → DB SG TCP 3306을 역할별로 설계했다. 시연용 8081·8082는 진단 SG 송신과 Web SG 수신을 허용한 기록이 있다. 서로 다른 VPC로 옮기면 사설 주소 도달성과 SG 참조 가능 조건을 다시 확인한다. SG 식별자, 연결된 라우팅 테이블, NACL의 양방향 반환 트래픽, 중간 방화벽을 실제 값으로 대조한다. DB의 새 인바운드 소스는 WAS 역할이다.
 
-## 2. Web과 WAS 준비
+## 2. 새 WEB과 WAS 준비
 
-1. 기존 호스트에서 도구를 실행하여 활성 가상 호스트, 실제 앱 기준 디렉터리, 서비스 사용자, 패키지·JAR 버전, SELinux와 파일 모드를 확보한다. Apache 2.4 / Tomcat 9 / Java 17 / javax.servlet(Servlet 4) / MySQL Connector/J가 기존 조합이다. JAR 제안 버전보다 기존 WEB-INF/lib 또는 Tomcat 공용 lib의 실제 버전·해시를 우선한다.
-2. 기존 Apache 80, 8081, 8082 가상 호스트를 각각 읽어 Listen, DocumentRoot/Alias, 정확한 공개 URL 매핑, 쿠키 경로, 로그 위치를 기록한다. 원본을 복사할 때 기존 WAS IP를 새 WAS 주소로 바꾼다. /app 내부 경로를 통째로 공개하지 않는다. 8082의 내부 사업 조회는 WAS 안에서만 접근하는 경로다. a01-demo.xml에 이전 Web 사설 IP가 있으면 허용 범위를 신규 Web IP와 루프백에 맞춘다.
-3. 8082 보안 앱 소스는 was/a01-upload 및 was/shared에 있다. 프로젝트의 javax.servlet API를 컴파일 시 사용하고 JDBC 드라이버는 실제 앱 class loader가 읽는 위치에 준비한다. 빌드할 경우 중첩 클래스도 함께 포함한다. 설정 파일과 인증서는 기존 비밀 저장 경로를 통해 주입한다. 동일 컨텍스트를 동시에 가리키는 WAR, 전개 디렉터리, Context docBase가 있는지 확인한다. 기존 WAR와 이 ZIP 소스의 바이너리 일치 검증은 별도다.
-4. 8081을 계속 서비스하는 **보안 적용안**은 기존 /app 공개 URL을 유지하면서 저장 전 XML 검증과 사업별 제출 인가를 적용하는 것이다. 8082의 보안 업로드 및 공통 로그인·목록 소스를 기준으로 별도 빌드·검증한다. 이전 8081과 제출 권한 조건이 달라지므로 테스트 계정에 배정된 사업으로 검증한다. 승인된 새 앱이 준비될 때까지 8081을 진단용 신규 경로에 공개하지 않는다.
-5. 8081과 8082의 업로드 화면 링크·fetch 경로는 5곳에서 다르다. 8081은 /login, /upload, /logout, /documents.html을 쓰고 8082는 /a01-upload/ 접두사를 쓴다. 8082의 문서 목록 화면도 같은 컨텍스트의 실제 정적 파일 또는 앱 자원을 확인한다. web/project/documents.html은 루트 경로를 호출하는 프로젝트 사본이다. 이를 8082에 그대로 배치하면 다른 컨텍스트로 요청할 수 있다.
-6. WAS의 원본 저장 및 multipart 임시 경로는 Java 소스의 절대경로와 맞춰 둔다. 소유자·모드·SELinux 레이블은 기존 호스트의 stat 및 ls -Z 결과로 확인한다. Apache에서 필요한 백엔드 연결과 포트 정책은 기존 허용 범위 및 정책을 확인한 뒤 적용한다. 기존 점검 JSP나 임시 프록시가 현재 남아 있는지는 별도 확인한다.
+[WEB–WAS 설치와 연동](00-web-was-setup.md)에 따라 패키지 설치, DB 설정, 화면·앱 배치, 프록시와 로그인 점검을 완료한다. 기존 포트별 가상 호스트에서 사용하는 추가 경로가 있다면 [라우팅 기록](web/routing.md) 및 실제 운영 설정과 대조한다. 별도 시연 앱의 a01-demo.xml을 유지할 때는 기존 WEB IP에 묶인 규칙을 신규 WEB IP와 루프백 범위로 맞춘다.
 
 ## 3. DB·문서 원본·인증 정보
 
@@ -48,4 +43,3 @@
 저트래픽 시간에 기존 등록·업로드를 동결 → 최종 DB 및 원본 파일의 일관성 확인 → 새 Web 대상을 진단 경로에서 먼저 검증 → 업무 트래픽의 DNS·프록시 대상 또는 SSM target 변경 순서로 진행한다. 새 인스턴스에서 데이터 쓰기를 허용하기 전에는 기존 경로로 되돌릴 수 있다. 신규 쓰기 발생 후에는 먼저 양쪽의 쓰기를 정지하고 변경된 문서 원본과 DB 행을 대조·반영한 뒤 복귀한다. 기존 자원과 백업의 삭제는 이관과 별도의 승인·작업이다.
 
 근거 문서: [프로젝트 기록](https://app.notion.com/p/412b2e9fb23b81348708e6734f25375f) · [AWS SG 규칙](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/security-group-rules-reference.html) · [SSM 네트워크 요구사항](https://docs.aws.amazon.com/systems-manager/latest/userguide/setup-create-vpc.html) · [MySQL 계정 host](https://dev.mysql.com/doc/refman/8.4/en/account-names.html) · [Apache mod_proxy](https://httpd.apache.org/docs/2.4/mod/mod_proxy.html)
-

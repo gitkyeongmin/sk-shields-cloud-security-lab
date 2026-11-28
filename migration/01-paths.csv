@@ -1,31 +1,16 @@
 ﻿계층,경로,파일
-WEB · 80,/etc/httpd/conf.d/,reverse-proxy.conf
 WEB · 8081,/var/www/html/,upload.html
 WEB · 8081,/var/www/html/,documents.html
-WEB · 8081,/etc/httpd/conf.d/,xml-secure-8081.conf
 WEB · 8082,/var/www/html/a01-upload/,upload.html
 WEB · 8082,/var/www/html/a01-upload/,documents.html
-WEB · 8082,/etc/httpd/conf.d/,a01-demo-8082.conf
-WEB · 공통,/etc/httpd/conf/,httpd.conf
 WEB · 공통,/usr/local/bin/,web_login
 WEB · 공통,/usr/local/bin/,web_logout
-WEB · 서비스,/usr/lib/systemd/system,httpd.service
 WAS · 8081,/opt/diaglab/src/lab/,UploadServlet.java
-WAS · 8081,/usr/share/tomcat/webapps/app/WEB-INF/classes/lab/,UploadServlet.class
 WAS · 8082,/opt/diaglab/a01-upload-src/,UploadServlet.java
 WAS · 8082,/opt/diaglab/a01-upload-src/,InternalProjectServlet.java
-WAS · 8082,/var/lib/tomcat/webapps,a01-upload.war
-WAS · 8082 (a01-demo),/usr/share/tomcat/webapps/,a01-demo.war
-WAS · 8082 (a01-demo),/usr/share/tomcat/conf/Catalina/localhost/,a01-demo.xml
 WAS · 공통,/opt/diaglab/src/lab/,Db.java
 WAS · 공통,/opt/diaglab/src/lab/,LoginServlet.java
 WAS · 공통,/opt/diaglab/src/lab/,PasswordHasher.java
 WAS · 공통,/opt/diaglab/src/lab/,DocumentsServlet.java
-WAS · 미리보기 (배포 미확인),/opt/diaglab/src/lab/,PreviewServlet.java
 WAS · 관리,/opt/diaglab/src/lab/,PasswordMigration.java
-WAS · 관리,/opt/diaglab/src/lab/,PasswordHashCli.java
-WAS · 공통,/usr/share/java/,tomcat-servlet-api.jar
-WAS · 공통,/etc/tomcat/,server.xml
-WAS · 공통,/etc/tomcat/,diaglab-db.properties
-WAS · 점검,/var/lib/tomcat/webapps/healthcheck/,index.jsp
-WAS · 서비스,/usr/lib/systemd/system,tomcat.service
+WAS · 8082 (a01-demo),/usr/share/tomcat/conf/Catalina/localhost/,a01-demo.xml

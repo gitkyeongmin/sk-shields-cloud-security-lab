@@ -16,9 +16,9 @@
 
 ## 경로별 근거와 이관 메모
 
-[서버 파일 목록](01-paths.csv)은 파일마다 한 줄로 정리했다. 경로는 기존 서버의 디렉터리이고, ‘미확인’은 서버 절대경로를 확인할 자료가 없다는 뜻이다. 아래에는 디렉터리·서비스·네트워크·DB를 포함한 기존 35개 항목의 근거를 보존했다. 보관 파일 경로는 이 문서가 있는 폴더 기준이다.
+[기능 파일 경로표](01-paths.csv)는 팀이 직접 적용한 기능 파일의 기존 서버 디렉터리를 보여준다. 패키지 기본 파일, 기동 설정, 빌드 산출물, 배포 여부를 확인하지 못한 로컬 소스까지 포함한 기존 조사 기록 35개 항목은 아래에 보존했다. 새 서버에서 패키지를 설치하고 연결하는 방법은 [설치와 연동](00-web-was-setup.md)에 있다. 보관 파일 경로는 이 문서가 있는 폴더 기준이다.
 
-2026-11-27 사용자가 제공한 WEB·WAS의 `ls` 출력으로 8082 HTML 두 개와 Java 소스 두 개의 디렉터리를 확인했다. 경로표에서 남은 미확인 항목은 `httpd.service`, `tomcat.service`, `a01-upload.war` 세 개다. 이 출력은 파일명과 위치를 보여준다. 사본의 바이트 일치 여부와 서비스가 실제 사용하는 파일은 별도 확인 대상이다.
+2026-11-27 사용자의 WEB·WAS 디렉터리 목록에서 8082 HTML과 Java 소스의 위치를 확인했다. 2026-11-28 사용자가 보낸 경로와 systemctl·find 출력에서 서비스 유닛 두 개 및 세 위치의 8082 WAR를 확인했다. 이 기록만으로 사본의 바이트 일치나 Tomcat이 실제 로드한 바이너리는 확정할 수 없다.
 
 ### WEB
 
@@ -98,10 +98,10 @@
 
 #### Apache 서비스
 
-- 기존 기록 · httpd.service 및 실제 systemd drop-in
-- 근거 · 서비스 활성 및 vhost 사용 기록.
+- 기존 기록 · /usr/lib/systemd/system/httpd.service
+- 근거 · 사용자가 WEB에서 확인한 유닛 파일의 절대경로를 텍스트로 전달했다.
 - 보관 자료·조치 · tools/collect-host.py service
-- 이관 확인 · FragmentPath·DropInPaths·실제 재시작 정책·로그 경로 확인.
+- 이관 확인 · 서비스의 추가 설정(DropInPaths), 재시작 정책과 로그 경로 확인.
 
 #### SELinux·방화벽·로그
 
@@ -183,10 +183,10 @@
 
 #### 8082 WAR·전개 디렉터리
 
-- 기존 기록 · Tomcat appBase의 a01-upload.war ; a01-upload/WEB-INF/{classes,lib} ; WEB-INF/web.xml
-- 근거 · 별도 WAR 배포 기록; 클래스/설정 전체 원본 미수집.
+- 기존 기록 · /var/lib/tomcat/webapps/a01-upload.war
+- 근거 · WAS의 find 결과에 webapps, /opt/diaglab/backup/ 아래의 백업 디렉터리, /tmp/ 아래의 임시 디렉터리에서 같은 이름의 WAR가 나타났다. 설치 가이드에는 webapps에서 발견한 파일을 기존 배포본 확보 위치로 기재했다.
 - 보관 자료·조치 · was/a01-upload + was/shared 및 원본 목록
-- 이관 확인 · Context docBase·실제 전개 경로·세션 쿠키 설정 확인.
+- 이관 확인 · 현재 Tomcat이 사용하는 appBase·Context docBase와 전개 경로 확인. 서버 WAR의 원본 바이트와 각 사본의 해시는 아직 대조하지 않았다.
 
 #### A01 시연 WAR
 
@@ -247,10 +247,10 @@
 
 #### Tomcat 서비스
 
-- 기존 기록 · tomcat.service ; 시스템 서비스 설정 ; Tomcat 로그
-- 근거 · 서비스 실행·Java CLI 확인 기록.
+- 기존 기록 · /usr/lib/systemd/system/tomcat.service
+- 근거 · 사용자 제공 WAS 화면에서 systemctl show tomcat.service -p FragmentPath --value 출력으로 확인.
 - 보관 자료·조치 · tools/collect-host.py service
-- 이관 확인 · UID/GID와 systemd FragmentPath·DropInPaths·JAVA_HOME 현재값 확인.
+- 이관 확인 · 서비스 UID/GID, 추가 설정(DropInPaths)과 JAVA_HOME 현재값 확인.
 
 ### 공통 인프라와 DB
 
