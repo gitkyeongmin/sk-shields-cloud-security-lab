@@ -9,12 +9,12 @@ WEB · 8082,/etc/httpd/conf.d/,a01-demo-8082.conf
 WEB · 공통,/etc/httpd/conf/,httpd.conf
 WEB · 공통,/usr/local/bin/,web_login
 WEB · 공통,/usr/local/bin/,web_logout
-WEB · 서비스,미확인,httpd.service
+WEB · 서비스,/usr/lib/systemd/system,httpd.service
 WAS · 8081,/opt/diaglab/src/lab/,UploadServlet.java
 WAS · 8081,/usr/share/tomcat/webapps/app/WEB-INF/classes/lab/,UploadServlet.class
 WAS · 8082,/opt/diaglab/a01-upload-src/,UploadServlet.java
 WAS · 8082,/opt/diaglab/a01-upload-src/,InternalProjectServlet.java
-WAS · 8082,미확인,a01-upload.war
+WAS · 8082,/var/lib/tomcat/webapps,a01-upload.war
 WAS · 8082 (a01-demo),/usr/share/tomcat/webapps/,a01-demo.war
 WAS · 8082 (a01-demo),/usr/share/tomcat/conf/Catalina/localhost/,a01-demo.xml
 WAS · 공통,/opt/diaglab/src/lab/,Db.java
@@ -28,4 +28,4 @@ WAS · 공통,/usr/share/java/,tomcat-servlet-api.jar
 WAS · 공통,/etc/tomcat/,server.xml
 WAS · 공통,/etc/tomcat/,diaglab-db.properties
 WAS · 점검,/var/lib/tomcat/webapps/healthcheck/,index.jsp
-WAS · 서비스,미확인,tomcat.service
+WAS · 서비스,/usr/lib/systemd/system,tomcat.service
