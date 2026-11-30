@@ -230,7 +230,7 @@
   // 기존 로그인 세션 확인
   async function checkSession() {
     try {
-      const res = await fetch('/login', {
+      const res = await fetch('/a01-vuln/login', {
         credentials: 'same-origin',
         cache: 'no-store'
       });
@@ -252,7 +252,7 @@
     });
 
     try {
-      const res = await fetch('/login', {
+      const res = await fetch('/a01-vuln/login', {
         method: 'POST',
         body,
         credentials: 'same-origin'
@@ -314,7 +314,7 @@
     show($('upload-status'), '업로드 중...', true);
 
     try {
-      const res = await fetch('/upload', {
+      const res = await fetch('/a01-vuln/upload', {
         method: 'POST',
         body: fd,
         credentials: 'same-origin'
@@ -351,7 +351,7 @@
   // 로그아웃
   $('logout-btn').addEventListener('click', async () => {
     try {
-      await fetch('/logout', {
+      await fetch('/a01-vuln/logout', {
         method: 'POST',
         credentials: 'same-origin'
       });

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>로그인 · XML 문서</title>
+<style>
+  :root { --fg:#1f2328; --muted:#59636e; --bg:#fff; --panel:#f6f8fa; --border:#d1d9e0; --accent:#0969da; --ok:#1a7f37; --err:#cf222e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"Segoe UI","Noto Sans KR",sans-serif; color:var(--fg); background:var(--bg); }
+  main { max-width:420px; margin:48px auto; padding:0 16px; }
+  h1 { font-size:22px; margin:0 0 24px; }
+  section { border:1px solid var(--border); border-radius:8px; padding:20px; background:var(--panel); }
+  label { display:block; font-size:14px; margin:10px 0 4px; }
+  input { width:100%; padding:8px; border:1px solid var(--border); border-radius:6px; background:#fff; font-size:14px; }
+  button { margin-top:14px; padding:8px 16px; border:0; border-radius:6px; background:var(--accent); color:#fff; font-size:14px; cursor:pointer; }
+  .status { margin-top:12px; font-size:14px; white-space:pre-wrap; word-break:break-all; }
+  .status.err { color:var(--err); }
+</style>
+</head>
+<body>
+<main>
+  <h1>XML 문서 포털 로그인</h1>
+  <section>
+    <!-- 로그인: POST /a01-vuln/login (application/x-www-form-urlencoded) -->
+    <form id="login-form" autocomplete="on">
+      <label for="username">아이디</label>
+      <input id="username" name="username" type="text" required autocomplete="username">
+      <label for="password">비밀번호</label>
+      <input id="password" name="password" type="password" required autocomplete="current-password">
+      <button type="submit">로그인</button>
+    </form>
+    <div id="status" class="status" role="status"></div>
+  </section>
+</main>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  // 이미 로그인된 세션이면 업로드 화면으로 이동
+  async function already() {
+    try { const r = await fetch('/a01-vuln/login', { credentials: 'same-origin', cache: 'no-store' }); if (r.ok) location.href = '/upload.html'; } catch (e) {}
+  }
+  $('login-form').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const body = new URLSearchParams({ username: $('username').value, password: $('password').value });
+    try {
+      const r = await fetch('/a01-vuln/login', { method: 'POST', body, credentials: 'same-origin' });
+      const t = (await r.text()).trim();
+      $('password').value = '';
+      if (r.ok && t.indexOf('LOGIN_OK') !== -1) { location.href = '/upload.html'; }
+      else { $('status').textContent = t || ('로그인 실패 (HTTP ' + r.status + ')'); $('status').className = 'status err'; }
+    } catch (e) { $('status').textContent = '서버에 연결할 수 없습니다'; $('status').className = 'status err'; }
+  });
+  already();
+})();
+</script>
+</body>
+</html>
