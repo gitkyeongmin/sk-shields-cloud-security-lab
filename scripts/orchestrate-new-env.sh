@@ -129,7 +129,7 @@ EOF3
 
 log "3) 계층 순서 설치: db -> was -> web"
 install_tier "db"  "$DB"  "scripts/db database"                                       "sudo -E bash scripts/db/install-db.sh"   || die "db 설치 실패(위 로그 확인)"
-install_tier "was" "$WAS" "scripts/was migration/was migration/tools migration/examples migration/web" "sudo -E bash scripts/was/install-was.sh" || die "was 설치 실패(위 로그 확인)"
+install_tier "was" "$WAS" "scripts/was migration/was migration/tools migration/web" "sudo -E bash scripts/was/install-was.sh" || die "was 설치 실패(위 로그 확인)"
 install_tier "web" "$WEB" "scripts/web migration/web"                                  "sudo -E bash scripts/web/install-web.sh" || die "web 설치 실패(위 로그 확인)"
 ok "3계층 설치 완료"
 

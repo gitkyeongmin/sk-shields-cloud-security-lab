@@ -1,7 +1,7 @@
 -- =============================================================================
 -- database/schema.sql — agency_db 구조(테이블만). 기존 db-s1 에서 추출한 정확한 DDL.
 -- install-db.sh 가 테이블 단위 GRANT "전에" 적재한다(테이블 없으면 GRANT 1146 발생).
--- 데이터는 seed.sql(최소) 또는 load-db.sh(전체 덤프)로.
+-- 데이터는 seed.sql(최소 시드)로 적재.
 -- FK: projects.user_id→users, documents.project_id→projects, documents.user_id→users
 -- =============================================================================
 SET FOREIGN_KEY_CHECKS=0;

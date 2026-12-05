@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # =============================================================================
 # install-db.sh — DB(diaglab-ec2-db-s1) 역할 멱등 설치 스크립트 (RHEL 9)
-#   역할: MySQL 8.4 설치/기동 + agency_db 생성 + 앱 계정(WasToDb) 최소권한/SSL.
-#         데이터 적재는 load-db.sh 로 분리.
+#   역할: MySQL 8.4 설치/기동 + agency_db 생성 + 앱 계정(WasToDb) 최소권한/SSL
+#         + database/schema.sql, database/seed.sql 적재.
 #   접속 직후:  sudo -E bash scripts/db/install-db.sh
 #   root 접근: .env DB_ROOT_PASSWORD(신규 community 임시비번 자동 초기화) 또는 소켓(구 환경).
 # =============================================================================
@@ -68,9 +68,9 @@ mysql_root -e "CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\` CHARACTER SET utf8mb
 if [ -f "$REPO_ROOT/database/schema.sql" ]; then
   mysql_root "${DB_NAME}" < "$REPO_ROOT/database/schema.sql" && ok "스키마 적재: database/schema.sql"
 else
-  warn "database/schema.sql 없음 → load-db.sh 로 스키마를 먼저 적재해야 GRANT 가 성공합니다."
+  warn "database/schema.sql 없음 → 테이블이 없어 테이블 단위 GRANT 가 실패할 수 있습니다."
 fi
-# 3c) 최소 시드(멱등, 선택; SEED_DB=0 으로 끄기). 전체 데이터는 load-db.sh 로.
+# 3c) 최소 시드(멱등, 선택; SEED_DB=0 으로 끄기).
 if [ "${SEED_DB:-1}" = "1" ] && [ -f "$REPO_ROOT/database/seed.sql" ]; then
   mysql_root "${DB_NAME}" < "$REPO_ROOT/database/seed.sql" && ok "최소 시드 적재: database/seed.sql"
 fi
@@ -89,4 +89,4 @@ mysql_root -e "SHOW GRANTS FOR '${APP_DB_USER}'@'${APP_DB_ALLOWED_HOST}';"
 
 log "4) TLS 상태 확인 (WAS 가 sslMode=REQUIRED 로 접속)"
 mysql_root -e "SHOW VARIABLES LIKE 'have_ssl'; SHOW VARIABLES LIKE 'ssl_cert';" || true
-ok "DB 설치 완료. 다음: scripts/db/load-db.sh 로 스키마/데이터 적재."
+ok "DB 설치 완료 (스키마 + 최소 시드 적재 포함)."

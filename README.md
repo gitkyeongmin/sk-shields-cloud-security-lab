@@ -1,30 +1,48 @@
 # SK쉴더스 Cloud Security Lab
 
-공공기관 문서 관리 시스템을 AWS 3-Tier로 구성한 실습 프로젝트다. Apache가 로그인과 문서 제출 화면을 제공하고, Tomcat이 세션·사업 권한·XML 문서를 처리하며, MySQL이 사용자·사업·제출 이력을 저장한다. 이 저장소는 2026년 11월 28일까지 확보한 자료를 기준으로 기존 배치와 서브넷 이관 절차를 정리했다.
+공공기관 문서 관리 시스템을 AWS 3-Tier(Apache WEB → Tomcat9/JDK17 WAS → MySQL 8.4 DB)로 구성한 보안 실습 프로젝트다.
+핵심 교육 목표는 **XXE → SSRF → A01(Broken Access Control)** 취약점 체인의 재현(포트 8081, `/a01-vuln`)과
+동일 기능의 보안 코딩 버전(포트 8082, `/a01-upload`) 대조다.
 
-![기존 WEB·WAS·DB 구성](migration/architecture/web-was-db-flow.png)
+이 저장소는 **신규 AWS 환경으로 lab 전체를 1-커맨드로 재구축**하기 위한 설치 자동화 세트만 담고 있다.
 
-## 어디서 시작할지
+## 빠른 시작 (AWS CloudShell 또는 MFA 충족 제어노드)
 
-| 할 일 | 문서 |
+대상 EC2 3대는 Name 태그 `diaglab-ec2-db-s1 / -was-s1 / -web-s1` 로 식별된다.
+
+```bash
+git clone https://github.com/gitkyeongmin/sk-shields-cloud-security-lab.git sk && cd sk
+# 비밀번호는 환경변수로 주입(화면에만 출력, git/S3 로 가지 않음). 미지정 시 임의 생성.
+DB_ROOT_PASSWORD='<강한값>' APP_DB_PASSWORD='<강한값>' \
+  bash scripts/orchestrate-new-env.sh 2>&1 | tee /tmp/orch.log
+```
+
+오케스트레이터가 하는 일: 인스턴스 발견 → 기동 + SSM Online 대기 → `.env` 생성 → base64 로 SSM 직접 주입(**S3 미사용**)
+→ 역할별 sparse-checkout + 설치(db → was → web) → 계층/E2E 검증(XXE→SSRF→A01 + DB 교차검증)까지 자동 수행.
+
+제약: 보안설정(SG/IAM/NACL/IMDS) 변경 없음, 대상은 db/was/web 3대뿐, 비밀값은 제어노드와 인스턴스 `/tmp` 에만 존재.
+
+## 구성
+
+| 경로 | 내용 |
 | --- | --- |
-| 새 WEB·WAS 설치 및 연동 | [DNF 설치 → 서블릿 배포 → 포트별 프록시 → 기능 검증](migration/00-web-was-setup.md) |
-| 직접 구현·적용한 파일의 서버 경로 확인 | [계층 · 경로 · 파일](migration/01-paths.csv) |
-| 로그인, 업로드, 내 문서 목록, 8081·8082 보안 소스 열기 | [기능별 소스](migration/README.md#기능별-소스-찾기) |
-| 다른 서브넷으로 전환·원복 | [이관 절차](migration/02-migration.md) |
-| 설치 파일의 기존 위치, 권한, 확보한 사본과 미확인 사항 | [근거와 수록 범위](migration/03-coverage.md) |
+| `scripts/orchestrate-new-env.sh` | 3계층 발견·설치·검증 1-커맨드 오케스트레이터 |
+| `scripts/common.sh` | `.env` 로드, envsubst 렌더, 의존성 선검사 공용 함수 |
+| `scripts/db/install-db.sh` | MySQL 8.4 + `agency_db` + 앱계정(최소권한/SSL) + 스키마/시드 적재 |
+| `scripts/was/install-was.sh` | JDK17 + Tomcat9 + Connector/J, WAR 빌드·배포 |
+| `scripts/web/install-web.sh` | Apache 리버스 프록시(:80/:8081/:8082) + 정적 UI |
+| `scripts/verify/verify-tiers.sh` | 계층별 점검 스크립트 |
+| `scripts/*/templates/` | 각 계층 설정 템플릿(envsubst) |
+| `database/schema.sql`, `database/seed.sql` | `agency_db` DDL + 최소 시드 |
+| `migration/was/` | WAS 서블릿 소스 (8081 취약 / a01-upload 보안 / shared) |
+| `migration/tools/build-808{1,2}.sh` | 취약/보안 WAR 빌드 스크립트(javac/jar, maven 불필요) |
+| `migration/web/responses/`, `migration/web/project/` | WEB 정적 UI (8081 취약 / 8082 보안) |
+| `.env.example` | 환경변수 템플릿 |
 
-[이관 ZIP](packages/web-was-subnet-migration-2026-11-27.zip)에는 위 가이드, 기능 파일 경로표, 확보한 소스와 선택 도구가 들어 있다. 기존 8082 WAR는 서버 경로를 확인했으며 바이너리는 별도로 확보해야 한다. [무결성 목록](migration/SHA256SUMS.txt)
+## 취약점 체인 요약
 
-## 구축 및 검증 기록
-
-| 단계 | 기록 |
-| --- | --- |
-| 3-Tier 구축 | 진단 인스턴스와 WEB·WAS·DB의 역할을 분리하고 Apache에서 Tomcat까지 요청을 전달했다. [구성도](migration/architecture/) |
-| 11월 18일 | Apache를 거친 로그인·로그아웃과 보호 경로의 응답을 확인했다. 이후 로그인 검증을 업무 DB와 연결했다. [로그인 검증 기록](evidence/login.md) |
-| 11월 24~25일 | XML 제출, DB 이력 생성, 본인 문서 목록을 확인했다. 사용자가 다른 계정에서 문서 84번이 보이지 않았다고 보고했다. [업로드](evidence/upload.md) · [목록](evidence/document-list.md) |
-| 11월 27일 | WEB 8081·8082 업로드 화면을 대조하고, 8081 소스 교체 보고를 반영해 두 포트의 근거를 구분했다. [포트와 원본 범위](migration/03-coverage.md) |
-
-발표에서 사용할 때는 기존 포트별 응답, 계정별 목록 확인, 로컬 검증을 구분한다. 8081 교체 이후 전체 체인을 통해 업무 정보가 노출되는 장면은 확인 기록이 없다.
-
-[DB 작업 SQL](database/)에는 로그인 전환과 문서 기능 적용 당시의 단계별 스크립트가 있다. 일부는 계정·백업 삭제 또는 원복용이다. 실행 전 각 파일의 적용 조건과 백업 상태를 확인한다.
+- **8081 취약(`/a01-vuln`)**: DocumentBuilderFactory 가 DOCTYPE/외부 엔티티 허용 → XXE 로 내부 API(`/internal/project`) SSRF
+  → 업로드 소유권 검사가 `project_id` 만 비교(IDOR) → 타 사용자 사업/문서 정보 in-band 유출.
+- **8082 보안(`/a01-upload`)**: `disallow-doctype-decl=true` + SECURE_PROCESSING + EntityResolver 차단,
+  `project_id AND user_id` 검사, 내부 서블릿 세션 재인증.
+- DB 앱계정 `WasToDb` 는 최소권한(SELECT/INSERT 한정, UPDATE/DELETE/GRANT 없음, REQUIRE SSL).
