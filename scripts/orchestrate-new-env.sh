@@ -50,8 +50,9 @@ ok "IP  db=$DBIP  was=$WASIP  web=$WEBIP"
 
 log "2) .env 생성 (발견된 IP + 정책 충족 임의 비밀번호; \$ \" ' \\ 제외)"
 rnd(){ tr -dc 'A-Za-z0-9' </dev/urandom | head -c "${1:-12}"; }
-ROOTPW="Rb$(rnd 12)#4k"      # 대문자R 소문자b 숫자 특수# 소문자k → 정책 충족
-APPPW="Wa$(rnd 12)#7m"
+# 환경변수로 지정하면 그 값을 쓴다(기설치 DB 의 기존 root 비번 재사용 등). 없으면 임의 생성.
+ROOTPW="${DB_ROOT_PASSWORD:-Rb$(rnd 12)#4k}"
+APPPW="${APP_DB_PASSWORD:-Wa$(rnd 12)#7m}"
 ENVCONTENT=$(cat <<EOF2
 WEB_PRIVATE_IP=$WEBIP
 WAS_PRIVATE_IP=$WASIP
