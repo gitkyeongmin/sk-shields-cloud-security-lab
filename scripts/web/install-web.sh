@@ -19,6 +19,22 @@ TPL="$HERE/templates"
 log "1) 패키지 설치 (Apache + 도구)"
 ensure_pkg "${HTTPD_PKG:-httpd}" mod_ssl gettext policycoreutils-python-utils
 
+log "1b) mod_ssl 기본 인증서 보장 (깨끗한 AMI 에서 localhost.crt 미생성 시 self-signed 생성)"
+# mod_ssl 기본 /etc/httpd/conf.d/ssl.conf 는 localhost.crt/key 를 참조한다.
+# RHEL %post(sscg)가 생성하지 못한 경우 httpd -t 가 실패하므로 여기서 보장한다.
+if [ ! -s /etc/pki/tls/certs/localhost.crt ] || [ ! -s /etc/pki/tls/private/localhost.key ]; then
+  openssl req -x509 -nodes -newkey rsa:2048 -days 3650 \
+    -keyout /etc/pki/tls/private/localhost.key \
+    -out    /etc/pki/tls/certs/localhost.crt \
+    -subj "/CN=localhost" >/dev/null 2>&1 \
+    && { chmod 600 /etc/pki/tls/private/localhost.key; \
+         restorecon /etc/pki/tls/certs/localhost.crt /etc/pki/tls/private/localhost.key 2>/dev/null || true; \
+         ok "localhost self-signed 인증서 생성"; } \
+    || warn "localhost 인증서 생성 실패(openssl 확인) — httpd -t 에서 ssl.conf 오류 가능"
+else
+  ok "localhost 인증서 존재"
+fi
+
 log "2) SELinux: 프록시 연결 허용"
 # 기존 환경 검증: httpd_can_network_relay=on 으로 WAS:8080 프록시 동작.
 setsebool -P httpd_can_network_relay on 2>/dev/null || warn "setsebool relay 실패(권한/정책 확인)"
