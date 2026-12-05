@@ -38,7 +38,15 @@ elif [ -n "${CONNECTOR_JAR_URL:-}" ]; then
   log "커넥터 다운로드: $CONNECTOR_JAR_URL"
   curl -fsSL "$CONNECTOR_JAR_URL" -o "$CONNECTOR" || die "커넥터 다운로드 실패"
 else
-  die "MySQL Connector/J 가 없습니다. .env 의 CONNECTOR_JAR_URL 설정 또는 $CONNECTOR 에 직접 배치하세요."
+  log "CONNECTOR_JAR_URL 미지정 → dnf 로 mysql-connector-j 설치(패키지 설치일 뿐 보안설정 변경 아님)"
+  if ! rpm -q mysql-connector-j >/dev/null 2>&1; then
+    rpm -q mysql84-community-release >/dev/null 2>&1 || dnf install -y "https://dev.mysql.com/get/mysql84-community-release-el9-1.noarch.rpm" 2>/dev/null || true
+    rpm --import https://repo.mysql.com/RPM-GPG-KEY-mysql-2023 2>/dev/null || true
+    dnf install -y mysql-connector-j || die "mysql-connector-j 설치 실패 — .env CONNECTOR_JAR_URL 로 직접 제공하세요."
+  fi
+  CONNECTOR="$(rpm -ql mysql-connector-j 2>/dev/null | grep -E '\.jar$' | head -1)"
+  [ -f "$CONNECTOR" ] || CONNECTOR="$(find /usr/share/java -iname 'mysql-connector-j*.jar' 2>/dev/null | head -1)"
+  [ -f "$CONNECTOR" ] && ok "커넥터(dnf 설치): $CONNECTOR" || die "커넥터 jar 경로를 찾지 못함 — CONNECTOR_JAR_URL 사용"
 fi
 
 log "4) DB 연결 설정 주입 (/etc/tomcat/diaglab-db.properties, 0640 root:tomcat)"
