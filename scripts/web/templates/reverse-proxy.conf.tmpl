@@ -1,0 +1,26 @@
+<VirtualHost *:${WEB_HTTP_PORT}>
+    DocumentRoot "/var/www/html"
+
+    ProxyRequests Off
+    ProxyPreserveHost On
+
+    # 내부 API / 백엔드 컨텍스트 직접 접근 차단
+    <LocationMatch "^/(api|app)(/|$)">
+        Require all denied
+    </LocationMatch>
+
+    ProxyPass        "/xml-demo/documents/parse" "http://${WAS_PRIVATE_IP}:${WAS_HTTP_PORT}/xml-demo/documents/parse"
+    ProxyPassReverse "/xml-demo/documents/parse" "http://${WAS_PRIVATE_IP}:${WAS_HTTP_PORT}/xml-demo/documents/parse"
+
+    # 공개 애플리케이션 엔드포인트만 /app 으로 전달
+    ProxyPassMatch "^/(login|logout|upload|preview|documents)$" "http://${WAS_PRIVATE_IP}:${WAS_HTTP_PORT}/app/$1"
+
+    ProxyPassReverse "/" "http://${WAS_PRIVATE_IP}:${WAS_HTTP_PORT}/app/"
+    ProxyPassReverseCookiePath "/app" "/"
+
+    ProxyPass        "/healthcheck/" "http://${WAS_PRIVATE_IP}:${WAS_HTTP_PORT}/healthcheck/"
+    ProxyPassReverse "/healthcheck/" "http://${WAS_PRIVATE_IP}:${WAS_HTTP_PORT}/healthcheck/"
+
+    ErrorLog  "/var/log/httpd/diaglab_error.log"
+    CustomLog "/var/log/httpd/diaglab_access.log" combined
+</VirtualHost>
