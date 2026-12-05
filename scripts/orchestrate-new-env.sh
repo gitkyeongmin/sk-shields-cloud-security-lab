@@ -53,6 +53,8 @@ rnd(){ tr -dc 'A-Za-z0-9' </dev/urandom | head -c "${1:-12}"; }
 # 환경변수로 지정하면 그 값을 쓴다(기설치 DB 의 기존 root 비번 재사용 등). 없으면 임의 생성.
 ROOTPW="${DB_ROOT_PASSWORD:-Rb$(rnd 12)#4k}"
 APPPW="${APP_DB_PASSWORD:-Wa$(rnd 12)#7m}"
+# MySQL Connector/J: dev.mysql.com 미러 502 대비 Maven Central 기본값(환경변수로 교체 가능)
+CONNURL="${CONNECTOR_JAR_URL:-https://repo1.maven.org/maven2/com/mysql/mysql-connector-j/8.4.0/mysql-connector-j-8.4.0.jar}"
 ENVCONTENT=$(cat <<EOF2
 WEB_PRIVATE_IP=$WEBIP
 WAS_PRIVATE_IP=$WASIP
@@ -78,7 +80,7 @@ JDK_PKG=java-17-openjdk-devel
 TOMCAT_PKG=tomcat
 SERVLET_API_JAR=/usr/share/java/tomcat/tomcat-servlet-api.jar
 MYSQL_VERSION=8.4
-CONNECTOR_JAR_URL=
+CONNECTOR_JAR_URL=$CONNURL
 CONNECTOR_JAR_PATH=/opt/diaglab/lib/mysql-connector-j.jar
 DIAGLAB_HOME=/opt/diaglab
 TOMCAT_WEBAPPS=/var/lib/tomcat/webapps
