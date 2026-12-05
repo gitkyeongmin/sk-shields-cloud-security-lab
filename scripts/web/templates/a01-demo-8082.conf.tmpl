@@ -1,0 +1,21 @@
+Listen ${WEB_PRIVATE_IP}:${WEB_8082_PORT}
+Listen 127.0.0.1:${WEB_8082_PORT}
+
+# 8082 (패치 대조군) VirtualHost — /a01-upload 로그인/업로드/목록 + /a01-demo.
+# 내부 API(/a01-upload/internal)는 WEB tier 에서 차단.
+<VirtualHost ${WEB_PRIVATE_IP}:${WEB_8082_PORT} 127.0.0.1:${WEB_8082_PORT}>
+    ServerName a01-demo.diaglab
+    ProxyRequests Off
+
+    ProxyPass        "/a01-demo/" "http://${WAS_PRIVATE_IP}:${WAS_HTTP_PORT}/a01-demo/" connectiontimeout=3 timeout=10
+    ProxyPassReverse "/a01-demo/" "http://${WAS_PRIVATE_IP}:${WAS_HTTP_PORT}/a01-demo/"
+
+    DocumentRoot "/var/www/html"
+
+    ProxyPassMatch "^/a01-upload/(login|logout|upload|documents)$" "http://${WAS_PRIVATE_IP}:${WAS_HTTP_PORT}/a01-upload/$1"
+    ProxyPassReverse "/a01-upload/" "http://${WAS_PRIVATE_IP}:${WAS_HTTP_PORT}/a01-upload/"
+
+    <LocationMatch "^/(?!(?:a01-demo/|a01-upload/(?:login|logout|upload|documents|upload[.]html|documents[.]html)$))">
+        Require all denied
+    </LocationMatch>
+</VirtualHost>

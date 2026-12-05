@@ -11,3 +11,9 @@ diaglab-db.properties
 *.war
 *.class
 __pycache__/
+
+# migration kit: 렌더된(비밀값 포함) 산출물 / DB 덤프 / 검증 임시물
+*.rendered
+*.sql.gz
+dump-*.sql
+.migration-verify/
