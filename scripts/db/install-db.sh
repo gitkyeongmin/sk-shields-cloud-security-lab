@@ -4,14 +4,15 @@
 #   역할: MySQL 8.4 설치/기동 + agency_db 생성 + 앱 계정(WasToDb) 최소권한/SSL.
 #         데이터 적재는 load-db.sh 로 분리.
 #   접속 직후:  sudo -E bash scripts/db/install-db.sh
-#   root 접근: 기본 소켓(sudo mysql). 원격/비번 인증이면 .env DB_ROOT_PASSWORD 설정.
+#   root 접근: .env DB_ROOT_PASSWORD(신규 community 임시비번 자동 초기화) 또는 소켓(구 환경).
 # =============================================================================
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/common.sh"
 require_root
 load_env
 require_vars DB_NAME APP_DB_USER APP_DB_PASSWORD APP_DB_ALLOWED_HOST
 
-mysql_root() { if [ -n "${DB_ROOT_PASSWORD:-}" ]; then mysql -u root -p"$DB_ROOT_PASSWORD" "$@"; else mysql -u root "$@"; fi; }
+ROOTMODE=""   # pw | socket  (2단계에서 확정)
+mysql_root() { if [ "$ROOTMODE" = pw ]; then mysql -u root -p"$DB_ROOT_PASSWORD" "$@"; else mysql -u root "$@"; fi; }
 
 log "0) 의존성 선검사 (깨끗한 AMI 대비)"
 preflight git "envsubst:gettext" tar gzip curl
@@ -33,12 +34,31 @@ fi
 log "2) 서비스 기동 (mysqld)"
 systemctl enable mysqld >/dev/null 2>&1 || systemctl enable mysql >/dev/null 2>&1 || true
 systemctl start  mysqld 2>/dev/null || systemctl start mysql
-# 소켓 root 접속 확인
-if ! mysql_root -e 'SELECT 1' >/dev/null 2>&1; then
-  warn "root 접속 실패. 신규 community 설치면 임시 비번이 있습니다:"
-  warn "  sudo grep 'temporary password' /var/log/mysqld.log"
-  warn "  sudo mysql_secure_installation  수행 후, .env DB_ROOT_PASSWORD 설정하고 재실행"
-  die "root 인증을 먼저 구성하세요."
+# root 접근 확립:
+#   (a) .env DB_ROOT_PASSWORD 로 접속되면 그대로 사용
+#   (b) 소켓 인증(구 환경/auth_socket)
+#   (c) 신규 community: 로그의 임시비번을 읽어 DB_ROOT_PASSWORD 로 자동 초기화(ALTER USER)
+if [ -n "${DB_ROOT_PASSWORD:-}" ] && mysql -u root -p"$DB_ROOT_PASSWORD" -e 'SELECT 1' >/dev/null 2>&1; then
+  ROOTMODE=pw;     ok "root 인증: .env DB_ROOT_PASSWORD"
+elif mysql -u root -e 'SELECT 1' >/dev/null 2>&1; then
+  ROOTMODE=socket; ok "root 인증: 소켓"
+elif [ -n "${DB_ROOT_PASSWORD:-}" ]; then
+  tmppw="$(grep 'temporary password' /var/log/mysqld.log 2>/dev/null | tail -1 | sed 's/^.*: //')"
+  if [ -n "$tmppw" ] \
+     && mysql --connect-expired-password -u root -p"$tmppw" \
+          -e "ALTER USER 'root'@'localhost' IDENTIFIED BY '${DB_ROOT_PASSWORD}';" >/dev/null 2>&1 \
+     && mysql -u root -p"$DB_ROOT_PASSWORD" -e 'SELECT 1' >/dev/null 2>&1; then
+    ROOTMODE=pw;   ok "신규 community 임시비번 → DB_ROOT_PASSWORD 로 root 초기화 완료"
+  else
+    warn "임시비번 자동 초기화 실패 (임시비번 없음 또는 DB_ROOT_PASSWORD 가 정책 미충족)."
+    warn "  정책: 최소 8자 + 대문자 + 소문자 + 숫자 + 특수문자 (validate_password)."
+    die  "DB_ROOT_PASSWORD 를 강한 값으로 .env 에 설정하고 재실행하세요."
+  fi
+else
+  warn "root 인증 실패 — 신규 community 설치로 보입니다. 권장 해결:"
+  warn "  .env 에  DB_ROOT_PASSWORD=<강한 비번>  설정 후 재실행 → 임시비번 자동 초기화"
+  warn "  (수동 확인)  sudo grep 'temporary password' /var/log/mysqld.log"
+  die  "root 인증을 먼저 구성하세요."
 fi
 
 log "3) agency_db + 앱 계정(최소권한, REQUIRE SSL) 멱등 구성"
