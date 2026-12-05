@@ -16,12 +16,27 @@
 > private repo 인증: clone URL 을 PAT (`https://<USER>:<PAT>@github.com/...`) 로 바꾸거나,
 > Deploy Key 사용 시 `GIT_SSH_COMMAND='ssh -i ~/.ssh/diaglab_deploy -o IdentitiesOnly=yes' git clone git@github.com:gitkyeongmin/sk-shields-cloud-security-lab.git`.
 
+### 0-A. 환경변수 한 번만 입력 → 전 인스턴스 공유 (권장)
+`.env` 를 인스턴스마다 치지 말고, 한 번 채워 S3(또는 SSM)에 올려두고 각 인스턴스가 받아온다.
+```bash
+# (최초 1회) 로컬 또는 아무 인스턴스에서. 버킷은 "퍼블릭 차단" 상태로 미리 생성해 둔다.
+cp .env.example .env && vi .env                       # 값은 여기서 한 번만 입력
+bash scripts/env-sync.sh push s3://<YOUR_BUCKET>/diaglab/.env
+```
+그 뒤 **각 인스턴스는 접속 후 export 한 줄**만 두면, 아래 블록의 `.env` 단계가 자동으로 받아온다:
+```bash
+export ENV_S3_URI=s3://<YOUR_BUCKET>/diaglab/.env     # 6개 인스턴스 모두 동일한 한 줄
+```
+- SSM 방식: `bash scripts/env-sync.sh push ssm:/diaglab/env` / 각 인스턴스 `export ENV_S3_URI=ssm:/diaglab/env`.
+- IAM: 올리는 주체 `s3:PutObject`, **각 인스턴스 역할에 그 버킷/키 `s3:GetObject`**(SSM 이면 `ssm:GetParameter`+`kms:Decrypt`). 버킷은 퍼블릭 차단 유지, 받은 `.env` 는 0600.
+- `ENV_S3_URI` 를 안 두면 블록은 자동으로 `.env.example` 복사로 폴백한다(기존 방식).
+
 **① db-s1**
 ```bash
 command -v git >/dev/null || sudo dnf install -y git
 cd /tmp && rm -rf sk-lab && git clone --filter=blob:none --no-checkout https://github.com/gitkyeongmin/sk-shields-cloud-security-lab.git sk-lab && cd sk-lab
 git sparse-checkout init --cone && git sparse-checkout set scripts/db database && git checkout main
-[ -f .env ] || cp .env.example .env
+bash scripts/env-sync.sh pull "${ENV_S3_URI:-}" 2>/dev/null || cp .env.example .env   # .env 공유(0-A) 또는 템플릿
 echo "① vi .env (DB_NAME/APP_DB_USER/APP_DB_PASSWORD/APP_DB_ALLOWED_HOST) → ② 아래 두 줄 실행"
 # vi .env   ; 그 다음:
 sudo -E bash scripts/db/install-db.sh
@@ -33,7 +48,7 @@ sudo -E bash scripts/db/install-db.sh
 command -v git >/dev/null || sudo dnf install -y git
 cd /tmp && rm -rf sk-lab && git clone --filter=blob:none --no-checkout https://github.com/gitkyeongmin/sk-shields-cloud-security-lab.git sk-lab && cd sk-lab
 git sparse-checkout init --cone && git sparse-checkout set scripts/was migration/was migration/tools migration/examples && git checkout main
-[ -f .env ] || cp .env.example .env
+bash scripts/env-sync.sh pull "${ENV_S3_URI:-}" 2>/dev/null || cp .env.example .env   # .env 공유(0-A) 또는 템플릿
 echo "vi .env (DB_HOST/APP_DB_PASSWORD/CONNECTOR_JAR_URL 등) 후 아래 실행"
 # vi .env   ; 그 다음:
 sudo -E bash scripts/was/install-was.sh
@@ -44,7 +59,7 @@ sudo -E bash scripts/was/install-was.sh
 command -v git >/dev/null || sudo dnf install -y git
 cd /tmp && rm -rf sk-lab && git clone --filter=blob:none --no-checkout https://github.com/gitkyeongmin/sk-shields-cloud-security-lab.git sk-lab && cd sk-lab
 git sparse-checkout init --cone && git sparse-checkout set scripts/web migration/web && git checkout main
-[ -f .env ] || cp .env.example .env
+bash scripts/env-sync.sh pull "${ENV_S3_URI:-}" 2>/dev/null || cp .env.example .env   # .env 공유(0-A) 또는 템플릿
 echo "vi .env (WEB_PRIVATE_IP/WAS_PRIVATE_IP/포트) 후 아래 실행"
 # vi .env   ; 그 다음:
 sudo -E bash scripts/web/install-web.sh
@@ -55,7 +70,7 @@ sudo -E bash scripts/web/install-web.sh
 command -v git >/dev/null || sudo dnf install -y git
 cd /tmp && rm -rf sk-lab && git clone --filter=blob:none --no-checkout https://github.com/gitkyeongmin/sk-shields-cloud-security-lab.git sk-lab && cd sk-lab
 git sparse-checkout init --cone && git sparse-checkout set scripts/user scripts/verify migration/examples && git checkout main
-[ -f .env ] || cp .env.example .env
+bash scripts/env-sync.sh pull "${ENV_S3_URI:-}" 2>/dev/null || cp .env.example .env   # .env 공유(0-A) 또는 템플릿
 sudo -E bash scripts/user/install-user.sh attacker
 # vi .env (WEB_PRIVATE_IP/LAB_TEST_USER/LAB_TEST_PASSWORD) 후 E2E:
 bash scripts/verify/verify-tiers.sh e2e
@@ -66,7 +81,7 @@ bash scripts/verify/verify-tiers.sh e2e
 command -v git >/dev/null || sudo dnf install -y git
 cd /tmp && rm -rf sk-lab && git clone --filter=blob:none --no-checkout https://github.com/gitkyeongmin/sk-shields-cloud-security-lab.git sk-lab && cd sk-lab
 git sparse-checkout init --cone && git sparse-checkout set scripts/user scripts/verify && git checkout main
-[ -f .env ] || cp .env.example .env
+bash scripts/env-sync.sh pull "${ENV_S3_URI:-}" 2>/dev/null || cp .env.example .env   # .env 공유(0-A) 또는 템플릿
 sudo -E bash scripts/user/install-user.sh bastion
 ```
 
