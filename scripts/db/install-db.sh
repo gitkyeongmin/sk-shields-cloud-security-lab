@@ -61,18 +61,30 @@ else
   die  "root 인증을 먼저 구성하세요."
 fi
 
-log "3) agency_db + 앱 계정(최소권한, REQUIRE SSL) 멱등 구성"
+log "3) agency_db + 스키마 + 앱 계정(최소권한, REQUIRE SSL) 멱등 구성"
+# 3a) DB 생성
+mysql_root -e "CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+# 3b) 스키마(테이블) 적재 — 테이블 단위 GRANT "전에" 필요(없으면 ERROR 1146 projects doesn't exist)
+if [ -f "$REPO_ROOT/database/schema.sql" ]; then
+  mysql_root "${DB_NAME}" < "$REPO_ROOT/database/schema.sql" && ok "스키마 적재: database/schema.sql"
+else
+  warn "database/schema.sql 없음 → load-db.sh 로 스키마를 먼저 적재해야 GRANT 가 성공합니다."
+fi
+# 3c) 최소 시드(멱등, 선택; SEED_DB=0 으로 끄기). 전체 데이터는 load-db.sh 로.
+if [ "${SEED_DB:-1}" = "1" ] && [ -f "$REPO_ROOT/database/seed.sql" ]; then
+  mysql_root "${DB_NAME}" < "$REPO_ROOT/database/seed.sql" && ok "최소 시드 적재: database/seed.sql"
+fi
+# 3d) 앱 계정 + 최소권한 (테이블 존재 후 GRANT)
 mysql_root <<SQL
-CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 CREATE USER IF NOT EXISTS '${APP_DB_USER}'@'${APP_DB_ALLOWED_HOST}' IDENTIFIED BY '${APP_DB_PASSWORD}' REQUIRE SSL;
 ALTER USER '${APP_DB_USER}'@'${APP_DB_ALLOWED_HOST}' IDENTIFIED BY '${APP_DB_PASSWORD}' REQUIRE SSL;
 GRANT SELECT          ON \`${DB_NAME}\`.projects  TO '${APP_DB_USER}'@'${APP_DB_ALLOWED_HOST}';
 GRANT SELECT          ON \`${DB_NAME}\`.users     TO '${APP_DB_USER}'@'${APP_DB_ALLOWED_HOST}';
 GRANT SELECT, INSERT  ON \`${DB_NAME}\`.documents TO '${APP_DB_USER}'@'${APP_DB_ALLOWED_HOST}';
--- 최소권한: UPDATE/DELETE/ALTER/전역권한/ GRANT OPTION 부여하지 않음
+-- 최소권한: UPDATE/DELETE/ALTER/전역권한/GRANT OPTION 부여하지 않음
 FLUSH PRIVILEGES;
 SQL
-ok "계정 구성 완료"
+ok "계정/권한 구성 완료"
 mysql_root -e "SHOW GRANTS FOR '${APP_DB_USER}'@'${APP_DB_ALLOWED_HOST}';"
 
 log "4) TLS 상태 확인 (WAS 가 sslMode=REQUIRED 로 접속)"
